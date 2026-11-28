@@ -617,7 +617,7 @@ export default function LoginPage() {
                   <div className="mt-9 border-t border-white/[0.07] pt-6">
                     <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-white/20">
          
-                      <span>v2.5.1</span>
+                      <span>v3.0.1</span>
                     </div>
                   </div>
                 </div>

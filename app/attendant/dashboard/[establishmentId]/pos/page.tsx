@@ -5,6 +5,7 @@ import { CashRegisterCard } from "@/components/restaurant/attendant/cards/CashRe
 import { CashClosingReceiptPreview } from "@/components/restaurant/attendant/CashClosingReceiptPreview";
 import { CashRegisterSalesModal } from "@/components/restaurant/attendant/modals/CashRegisterSalesModal";
 import { PageLoader } from "@/components/ui/PageLoader";
+import { CelebrationFireworks } from "@/components/seasonal/CelebrationFireworks";
 
 import { useEstablishment } from "@/hooks/restaurant/admin/useEstablishment";
 import { useCashRegisters } from "@/hooks/restaurant/attendant/useCashRegisters";
@@ -34,6 +35,11 @@ import {
 import { UserRole } from "@/enum/enum";
 import { useRoleGuard } from "@/shared/hooks/auth/useRoleGuard";
 import { useAuth } from "@/shared/hooks/auth/useAuth";
+import {
+  getSeasonalMessages,
+  isChristmasDay,
+  isNewYearCelebration,
+} from "@/lib/seasonal/messages";
 
 export default function AttendantHome() {
   useRoleGuard([UserRole.ATENDENTE]);
@@ -49,11 +55,14 @@ export default function AttendantHome() {
 
   const toast = useToast();
 
-  const [closingReceipt, setClosingReceipt] = useState<CashClosingReceipt | null>(null);
+  const [closingReceipt, setClosingReceipt] =
+    useState<CashClosingReceipt | null>(null);
 
   const [closingId, setClosingId] = useState<string | null>(null);
 
-  const [selectedCashForSales, setSelectedCashForSales] = useState<string | null>(null);
+  const [selectedCashForSales, setSelectedCashForSales] = useState<
+    string | null
+  >(null);
 
   const [selectedCashInfo, setSelectedCashInfo] = useState<any>(null);
 
@@ -63,10 +72,8 @@ export default function AttendantHome() {
     loading: loadingSales,
   } = useCashRegisterSales();
 
-  const {
-    execute: executeOpenCash,
-    loading: opening,
-  } = useOpenCashRegister();
+  const { execute: executeOpenCash, loading: opening } =
+    useOpenCashRegister();
 
   const [today, setToday] = useState(false);
 
@@ -109,85 +116,81 @@ export default function AttendantHome() {
     );
   }, [uniqueCashRegisters, page]);
 
-  const totalPages = Math.ceil(
-    uniqueCashRegisters.length / pageSize
-  );
+  const totalPages = Math.ceil(uniqueCashRegisters.length / pageSize);
 
   // ==========================================
-  // ANIMAÇÃO DE TEXTO
+  // MENSAGENS SAZONAIS
   // ==========================================
 
   const attendantName = user?.nome || "Atendente";
 
-  const welcomeMessages = useMemo(
-    () => [
-      `Olá, ${attendantName} 👋`,
-      "Hoje é um ótimo dia para vender! ",
-      "Cada cliente é uma nova oportunidade. ",
-      "Seu esforço de hoje faz a diferença! ",
-      "Foco no cliente, foco no resultado! ",
-      "Atenda bem, venda mais!",
-      "Vamos bater nossas metas hoje!",
-      "Uma grande venda pode começar com um simples olá!",
-      "Confie no seu trabalho e dê o seu melhor!",
-      "Vamos fazer acontecer!",
-      "Que hoje seja um dia de grandes resultados!",
-    ],
-    [attendantName]
-  );
+  const welcomeMessages = useMemo(() => {
+    const seasonal = getSeasonalMessages(attendantName);
 
-  const [currentMessage, setCurrentMessage] = useState("");
+    if (seasonal) return seasonal;
+
+    // Mensagens originais (fora do período sazonal)
+    return [
+      `Welcome, ${attendantName} `,
+      "Foco. Atitude. Resultado. ",
+      "O cliente lembra-se de como o fizeste sentir. ",
+      "Faz do teu nome a razão pela qual voltam. ",
+      "Confie no seu trabalho e dê o seu melhor!",
+    ];
+  }, [attendantName]);
+
+  // ==========================================
+  // CICLO DE MENSAGENS (fade + slide)
+  // ==========================================
+
   const [messageIndex, setMessageIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    const message = welcomeMessages[messageIndex];
+    if (welcomeMessages.length === 0) return;
 
-    if (!message) return;
+    const interval = setInterval(() => {
+      setMessageIndex((prev) => (prev + 1) % welcomeMessages.length);
+    }, 5000);
 
-    const isFinishedTyping = currentMessage === message;
-    const isFinishedDeleting = currentMessage === "";
+    return () => clearInterval(interval);
+  }, [welcomeMessages]);
 
-    let delay = isDeleting ? 40 : 80;
+  const currentMessage = welcomeMessages[messageIndex] ?? "";
 
-    if (!isDeleting && isFinishedTyping) {
-      delay = 1800;
-    }
+  // ==========================================
+  // ESTADOS DE CELEBRAÇÃO
+  // ==========================================
 
-    if (isDeleting && isFinishedDeleting) {
-      delay = 400;
-    }
+  const [showChristmasFireworks, setShowChristmasFireworks] = useState(false);
+  const [showNewYearFireworks, setShowNewYearFireworks] = useState(false);
 
-    const timeout = setTimeout(() => {
-      if (!isDeleting) {
-        setCurrentMessage(
-          message.substring(0, currentMessage.length + 1)
-        );
+  // ==========================================
+  // CELEBRAÇÕES
+  // - 25 dez: dia inteiro (Natal)
+  // - 31 dez 00:00 → 1 jan 04:00 (Fim de Ano)
+  // ==========================================
 
-        if (currentMessage.length + 1 === message.length) {
-          setIsDeleting(true);
-        }
+  useEffect(() => {
+    const checkAndTrigger = () => {
+      // 🎄 25 de dezembro — dia inteiro
+      if (isChristmasDay()) {
+        setShowChristmasFireworks(true);
       } else {
-        setCurrentMessage(
-          message.substring(0, currentMessage.length - 1)
-        );
-
-        if (currentMessage.length === 0) {
-          setIsDeleting(false);
-          setMessageIndex(
-            (prev) => (prev + 1) % welcomeMessages.length
-          );
-        }
+        setShowChristmasFireworks(false);
       }
-    }, delay);
 
-    return () => clearTimeout(timeout);
-  }, [
-    currentMessage,
-    isDeleting,
-    messageIndex,
-    welcomeMessages,
-  ]);
+      // 🎆 31 dez 00:00 → 1 jan 04:00
+      if (isNewYearCelebration()) {
+        setShowNewYearFireworks(true);
+      } else {
+        setShowNewYearFireworks(false);
+      }
+    };
+
+    checkAndTrigger();
+    const interval = setInterval(checkAndTrigger, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   // ==========================================
   // CORES
@@ -204,17 +207,11 @@ export default function AttendantHome() {
     try {
       await executeOpenCash(establishmentId);
 
-      toast.showToast(
-        "Caixa aberto com sucesso!",
-        "success"
-      );
+      toast.showToast("Caixa aberto com sucesso!", "success");
 
       await refresh();
     } catch (error: any) {
-      toast.showToast(
-        error.message || "Erro ao abrir caixa",
-        "error"
-      );
+      toast.showToast(error.message || "Erro ao abrir caixa", "error");
     }
   }
 
@@ -230,17 +227,11 @@ export default function AttendantHome() {
 
       setClosingReceipt(receipt);
 
-      toast.showToast(
-        "Caixa fechado com sucesso!",
-        "success"
-      );
+      toast.showToast("Caixa fechado com sucesso!", "success");
 
       await refresh();
     } catch (error: any) {
-      toast.showToast(
-        error.message || "Erro ao fechar caixa",
-        "error"
-      );
+      toast.showToast(error.message || "Erro ao fechar caixa", "error");
     } finally {
       setClosingId(null);
     }
@@ -259,19 +250,13 @@ export default function AttendantHome() {
         cashRegisterId: cashId,
       });
 
-      toast.showToast(
-        "Venda iniciada!",
-        "success"
-      );
+      toast.showToast("Venda iniciada!", "success");
 
       router.push(
         `/attendant/dashboard/${establishmentId}/sales?saleId=${sale.saleId}&cashRegisterId=${cashId}`
       );
     } catch (error: any) {
-      toast.showToast(
-        error.message || "Erro ao iniciar venda",
-        "error"
-      );
+      toast.showToast(error.message || "Erro ao iniciar venda", "error");
     } finally {
       setSellingCashId(null);
     }
@@ -282,9 +267,7 @@ export default function AttendantHome() {
   // ==========================================
 
   async function handleViewSales(cashId: string) {
-    const cash = uniqueCashRegisters.find(
-      (c) => c.id === cashId
-    );
+    const cash = uniqueCashRegisters.find((c) => c.id === cashId);
 
     setSelectedCashInfo({
       openedAt: cash?.openedAt,
@@ -294,10 +277,7 @@ export default function AttendantHome() {
 
     setSelectedCashForSales(cashId);
 
-    await fetchSales(
-      establishmentId,
-      cashId
-    );
+    await fetchSales(establishmentId, cashId);
   }
 
   // ==========================================
@@ -321,285 +301,378 @@ export default function AttendantHome() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <>
+      {/* CSS de animação da mensagem (fade + slide) */}
+      <style jsx global>{`
+        @keyframes messageCycle {
+          0% {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          10% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+          80% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+          100% {
+            opacity: 0;
+            transform: translateY(-12px);
+          }
+        }
 
-        {/* HEADER COM GRADIENTE */}
-        <div
-          className="relative overflow-hidden rounded-2xl shadow-2xl"
-          style={{
-            background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
-          }}
-        >
-          <div className="absolute inset-0 bg-black opacity-10"></div>
-          <div className="relative px-8 py-10">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 bg-white/20 backdrop-blur-sm rounded-xl">
-                    <BanknotesIcon className="w-7 h-7 text-white" />
-                  </div>
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight min-h-[40px]">
-                      <span className="bg-gradient-to-r from-yellow-200 via-white to-yellow-200 bg-clip-text text-transparent animate-shimmer">
-                        {currentMessage}
-                      </span>
-                      <span className="inline-block ml-1 animate-pulse text-white/80">
-                        |
-                      </span>
-                    </h1>
-                    <div className="flex items-center gap-3 mt-1">
-                      <p className="text-white/80 text-sm flex items-center gap-2">
-                        <SparklesIcon className="w-4 h-4" />
-                        Realize suas vendas em tempo real
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+        .animate-message-cycle {
+          animation: messageCycle 5s ease-in-out forwards;
+        }
+      `}</style>
 
-              <button
-                onClick={refresh}
-                className="group relative overflow-hidden bg-white/20 backdrop-blur-sm text-white px-5 py-2.5 rounded-xl hover:shadow-lg transition-all duration-300 hover:scale-105 flex items-center gap-2 text-sm font-medium"
-              >
-                <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
-                <ArrowPathIcon className="w-5 h-5 relative z-10" />
-                <span className="relative z-10">Atualizar</span>
-              </button>
-            </div>
+      {/* 🎄 FOGUETES DE NATAL — 25 DEZ (DIA INTEIRO) */}
+      {showChristmasFireworks && (
+        <CelebrationFireworks
+          palette={[
+            "#ffffff",
+            "#fef3c7",
+            "#fca5a5",
+            "#86efac",
+            "#fde047",
+            "#f9a8d4",
+          ]}
+        />
+      )}
 
-            {/* ESTATÍSTICAS RÁPIDAS */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-4 border-t border-white/20">
-              <div className="text-center sm:text-left">
-                <p className="text-white/60 text-xs uppercase tracking-wide">Total Caixas</p>
-                <p className="text-white text-xl font-bold">{uniqueCashRegisters.length}</p>
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-white/60 text-xs uppercase tracking-wide">Abertos</p>
-                <p className="text-green-300 text-xl font-bold">
-                  {uniqueCashRegisters.filter((c) => c.status === "ABERTO").length}
-                </p>
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-white/60 text-xs uppercase tracking-wide">Fechados</p>
-                <p className="text-amber-300 text-xl font-bold">
-                  {uniqueCashRegisters.filter((c) => c.status === "FECHADO").length}
-                </p>
-              </div>
-              <div className="text-center sm:text-left">
-                <p className="text-white/60 text-xs uppercase tracking-wide">Status</p>
-                <p className="text-white text-xl font-bold flex items-center justify-center sm:justify-start gap-2">
-                  <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-                  {openCash ? "Ativo" : "Inativo"}
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-white/30 via-white/50 to-white/30"></div>
-        </div>
+      {/* 🎆 FOGUETES DE FIM DE ANO — 31 DEZ 00:00 → 1 JAN 04:00 */}
+      {showNewYearFireworks && (
+        <CelebrationFireworks
+          palette={[
+            "#fbbf24",
+            "#f87171",
+            "#60a5fa",
+            "#34d399",
+            "#a78bfa",
+            "#ec4899",
+          ]}
+        />
+      )}
 
-     
-
-        {/* BOTÃO ABRIR CAIXA */}
-        {!openCash && (
-          <button
-            onClick={handleOpenCash}
-            disabled={opening}
-            className="group relative overflow-hidden px-8 py-4 rounded-xl text-white font-semibold shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center gap-3 w-full sm:w-auto"
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+          {/* HEADER COM GRADIENTE */}
+          <div
+            className="relative overflow-hidden rounded-2xl shadow-2xl"
             style={{
               background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
             }}
           >
-            <div className="absolute inset-0 bg-gradient-to-r from-secondary to-primary opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <PlusIcon className="w-6 h-6 relative z-10" />
-            <span className="relative z-10">
-              {opening ? "Abrindo..." : "Abrir Novo Caixa"}
-            </span>
-          </button>
-        )}
-
-        {/* ERRO */}
-        {error && (
-          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="p-1 bg-red-100 rounded-full">
-                <ArrowPathIcon className="w-5 h-5 text-red-600" />
-              </div>
-              <p className="text-red-700 font-medium">{error}</p>
-            </div>
-          </div>
-        )}
-
-        {/* LISTA DE CAIXAS */}
-        {paginated.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-xl p-12 text-center">
-            <div className="flex flex-col items-center gap-4 max-w-md mx-auto">
-              <div className="p-4 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full">
-                <BanknotesIcon className="w-12 h-12 text-gray-400" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-700">Nenhum caixa encontrado</h3>
-              <p className="text-gray-500 text-sm">
-                {today || status
-                  ? "Tente ajustar os filtros aplicados"
-                  : "Clique em 'Abrir Novo Caixa' para começar"}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginated.map((cash, idx) => (
-                <CashRegisterCard
-                  key={`${cash.id}-${idx}`}
-                  cash={cash}
-                  primaryColor={primaryColor}
-                  secondaryColor={secondaryColor}
-                  onSell={handleSell}
-                  onClose={handleCloseCash}
-                  closing={closingId === cash.id}
-                  sellingCashId={sellingCashId}
-                  onViewSales={handleViewSales}
-                  // 🆕 PASSAR OS CAMPOS QUE JÁ VÊM NA RESPOSTA
-                  remainingBalance={cash.remainingBalance || 0}
-                  totalExpenses={cash.totalExpenses || 0}
-                    establishmentId={establishmentId}
-                />
-              ))}
-            </div>
-
-            {/* PAGINAÇÃO MODERNA */}
-            {totalPages > 1 && (
-              <div className="flex justify-center items-center gap-2 mt-8 pt-4 border-t border-gray-200">
-                <button
-                  onClick={() => handlePageChange(page - 1)}
-                  disabled={page === 1}
-                  className={`p-2 rounded-xl transition-all duration-300 ${
-                    page === 1
-                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                      : "bg-white border border-gray-200 text-gray-700 hover:text-white hover:border-primary"
-                  }`}
-                  style={
-                    page !== 1
-                      ? {
-                          backgroundImage: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
-                        }
-                      : undefined
-                  }
-                >
-                  <ChevronLeftIcon className="w-5 h-5" />
-                </button>
-
-                <div className="flex gap-1">
-                  {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                    let pageNum;
-
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (page <= 3) {
-                      pageNum = i + 1;
-                      if (i === 4) pageNum = totalPages;
-                    } else if (page >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = page - 2 + i;
-                    }
-
-                    if (pageNum === undefined) return null;
-
-                    if (i === 3 && totalPages > 5 && page <= 3) {
-                      return (
-                        <span key="dots1" className="w-10 h-10 flex items-center justify-center text-gray-400">
-                          ...
+            <div className="absolute inset-0 bg-black opacity-10"></div>
+            <div className="relative px-8 py-10">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 bg-white/20 backdrop-blur-sm rounded-xl">
+                      <BanknotesIcon className="w-7 h-7 text-white" />
+                    </div>
+                    <div>
+                      <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight min-h-[40px] overflow-hidden">
+                        <span
+                          key={messageIndex}
+                          className="inline-block bg-gradient-to-r from-yellow-200 via-white to-yellow-200 bg-clip-text text-transparent animate-message-cycle"
+                        >
+                          {currentMessage}
                         </span>
-                      );
-                    }
-                    if (i === 1 && totalPages > 5 && page >= totalPages - 2) {
-                      return (
-                        <span key="dots2" className="w-10 h-10 flex items-center justify-center text-gray-400">
-                          ...
-                        </span>
-                      );
-                    }
-                    if (i === 2 && totalPages > 5 && page > 3 && page < totalPages - 2) {
-                      return (
-                        <span key="dots3" className="w-10 h-10 flex items-center justify-center text-gray-400">
-                          ...
-                        </span>
-                      );
-                    }
-
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
-                        className={`w-10 h-10 rounded-xl font-medium transition-all duration-300 ${
-                          page === pageNum
-                            ? "text-white shadow-md scale-105"
-                            : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
-                        }`}
-                        style={
-                          page === pageNum
-                            ? {
-                                background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
-                              }
-                            : {}
-                        }
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
+                      </h1>
+                      <div className="flex items-center gap-3 mt-1">
+                        <p className="text-white/80 text-sm flex items-center gap-2">
+                   
+                          Vendas em tempo real
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <button
-                  onClick={() => handlePageChange(page + 1)}
-                  disabled={page === totalPages}
-                  className={`p-2 rounded-xl transition-all duration-300 ${
-                    page === totalPages
-                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                      : "bg-white border border-gray-200 text-gray-700 hover:text-white hover:border-primary"
-                  }`}
+                  onClick={refresh}
+                  className="group relative overflow-hidden bg-white/20 backdrop-blur-sm text-white px-5 py-2.5 rounded-xl hover:shadow-lg transition-all duration-300 hover:scale-105 flex items-center gap-2 text-sm font-medium"
                 >
-                  <ChevronRightIcon className="w-5 h-5" />
+                  <div className="absolute inset-0 bg-white opacity-0 group-hover:opacity-10 transition-opacity"></div>
+                  <ArrowPathIcon className="w-5 h-5 relative z-10" />
+                  <span className="relative z-10">Atualizar</span>
                 </button>
               </div>
-            )}
 
-            {/* INFO DE REGISTROS */}
-            {uniqueCashRegisters.length > 0 && (
-              <div className="text-center text-sm text-gray-400">
-                Mostrando {(page - 1) * pageSize + 1} a{" "}
-                {Math.min(page * pageSize, uniqueCashRegisters.length)} de{" "}
-                {uniqueCashRegisters.length} caixas
+              {/* ESTATÍSTICAS RÁPIDAS */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-4 border-t border-white/20">
+                <div className="text-center sm:text-left">
+                  <p className="text-white/60 text-xs uppercase tracking-wide">
+                    Total Caixas
+                  </p>
+                  <p className="text-white text-xl font-bold">
+                    {uniqueCashRegisters.length}
+                  </p>
+                </div>
+                <div className="text-center sm:text-left">
+                  <p className="text-white/60 text-xs uppercase tracking-wide">
+                    Abertos
+                  </p>
+                  <p className="text-green-300 text-xl font-bold">
+                    {
+                      uniqueCashRegisters.filter(
+                        (c) => c.status === "ABERTO"
+                      ).length
+                    }
+                  </p>
+                </div>
+                <div className="text-center sm:text-left">
+                  <p className="text-white/60 text-xs uppercase tracking-wide">
+                    Fechados
+                  </p>
+                  <p className="text-amber-300 text-xl font-bold">
+                    {
+                      uniqueCashRegisters.filter(
+                        (c) => c.status === "FECHADO"
+                      ).length
+                    }
+                  </p>
+                </div>
+                <div className="text-center sm:text-left">
+                  <p className="text-white/60 text-xs uppercase tracking-wide">
+                    Status
+                  </p>
+                  <p className="text-white text-xl font-bold flex items-center justify-center sm:justify-start gap-2">
+                    <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    {openCash ? "Ativo" : "Inativo"}
+                  </p>
+                </div>
               </div>
-            )}
-          </>
-        )}
+            </div>
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-white/30 via-white/50 to-white/30"></div>
+          </div>
 
-        {/* MODAL DE FECHAMENTO */}
-        {closingReceipt && (
-          <CashClosingReceiptPreview
-            receipt={closingReceipt}
-            onClose={() => setClosingReceipt(null)}
+          {/* BOTÃO ABRIR CAIXA */}
+          {!openCash && (
+            <button
+              onClick={handleOpenCash}
+              disabled={opening}
+              className="group relative overflow-hidden px-8 py-4 rounded-xl text-white font-semibold shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center gap-3 w-full sm:w-auto"
+              style={{
+                background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
+              }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-secondary to-primary opacity-0 group-hover:opacity-100 transition-opacity"></div>
+              <PlusIcon className="w-6 h-6 relative z-10" />
+              <span className="relative z-10">
+                {opening ? "Abrindo..." : "Abrir Novo Caixa"}
+              </span>
+            </button>
+          )}
+
+          {/* ERRO */}
+          {error && (
+            <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-lg">
+              <div className="flex items-center gap-3">
+                <div className="p-1 bg-red-100 rounded-full">
+                  <ArrowPathIcon className="w-5 h-5 text-red-600" />
+                </div>
+                <p className="text-red-700 font-medium">{error}</p>
+              </div>
+            </div>
+          )}
+
+          {/* LISTA DE CAIXAS */}
+          {paginated.length === 0 ? (
+            <div className="bg-white rounded-2xl shadow-xl p-12 text-center">
+              <div className="flex flex-col items-center gap-4 max-w-md mx-auto">
+                <div className="p-4 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full">
+                  <BanknotesIcon className="w-12 h-12 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-700">
+                  Nenhum caixa encontrado
+                </h3>
+                <p className="text-gray-500 text-sm">
+                  {today || status
+                    ? "Tente ajustar os filtros aplicados"
+                    : "Clique em 'Abrir Novo Caixa' para começar"}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {paginated.map((cash, idx) => (
+                  <CashRegisterCard
+                    key={`${cash.id}-${idx}`}
+                    cash={cash}
+                    primaryColor={primaryColor}
+                    secondaryColor={secondaryColor}
+                    onSell={handleSell}
+                    onClose={handleCloseCash}
+                    closing={closingId === cash.id}
+                    sellingCashId={sellingCashId}
+                    onViewSales={handleViewSales}
+                    remainingBalance={cash.remainingBalance || 0}
+                    totalExpenses={cash.totalExpenses || 0}
+                    establishmentId={establishmentId}
+                  />
+                ))}
+              </div>
+
+              {/* PAGINAÇÃO MODERNA */}
+              {totalPages > 1 && (
+                <div className="flex justify-center items-center gap-2 mt-8 pt-4 border-t border-gray-200">
+                  <button
+                    onClick={() => handlePageChange(page - 1)}
+                    disabled={page === 1}
+                    className={`p-2 rounded-xl transition-all duration-300 ${
+                      page === 1
+                        ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                        : "bg-white border border-gray-200 text-gray-700 hover:text-white hover:border-primary"
+                    }`}
+                    style={
+                      page !== 1
+                        ? {
+                            backgroundImage: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <ChevronLeftIcon className="w-5 h-5" />
+                  </button>
+
+                  <div className="flex gap-1">
+                    {Array.from(
+                      { length: Math.min(totalPages, 5) },
+                      (_, i) => {
+                        let pageNum;
+
+                        if (totalPages <= 5) {
+                          pageNum = i + 1;
+                        } else if (page <= 3) {
+                          pageNum = i + 1;
+                          if (i === 4) pageNum = totalPages;
+                        } else if (page >= totalPages - 2) {
+                          pageNum = totalPages - 4 + i;
+                        } else {
+                          pageNum = page - 2 + i;
+                        }
+
+                        if (pageNum === undefined) return null;
+
+                        if (i === 3 && totalPages > 5 && page <= 3) {
+                          return (
+                            <span
+                              key="dots1"
+                              className="w-10 h-10 flex items-center justify-center text-gray-400"
+                            >
+                              ...
+                            </span>
+                          );
+                        }
+                        if (
+                          i === 1 &&
+                          totalPages > 5 &&
+                          page >= totalPages - 2
+                        ) {
+                          return (
+                            <span
+                              key="dots2"
+                              className="w-10 h-10 flex items-center justify-center text-gray-400"
+                            >
+                              ...
+                            </span>
+                          );
+                        }
+                        if (
+                          i === 2 &&
+                          totalPages > 5 &&
+                          page > 3 &&
+                          page < totalPages - 2
+                        ) {
+                          return (
+                            <span
+                              key="dots3"
+                              className="w-10 h-10 flex items-center justify-center text-gray-400"
+                            >
+                              ...
+                            </span>
+                          );
+                        }
+
+                        return (
+                          <button
+                            key={pageNum}
+                            onClick={() => handlePageChange(pageNum)}
+                            className={`w-10 h-10 rounded-xl font-medium transition-all duration-300 ${
+                              page === pageNum
+                                ? "text-white shadow-md scale-105"
+                                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                            }`}
+                            style={
+                              page === pageNum
+                                ? {
+                                    background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})`,
+                                  }
+                                : {}
+                            }
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => handlePageChange(page + 1)}
+                    disabled={page === totalPages}
+                    className={`p-2 rounded-xl transition-all duration-300 ${
+                      page === totalPages
+                        ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                        : "bg-white border border-gray-200 text-gray-700 hover:text-white hover:border-primary"
+                    }`}
+                  >
+                    <ChevronRightIcon className="w-5 h-5" />
+                  </button>
+                </div>
+              )}
+
+              {/* INFO DE REGISTROS */}
+              {uniqueCashRegisters.length > 0 && (
+                <div className="text-center text-sm text-gray-400">
+                  Mostrando {(page - 1) * pageSize + 1} a{" "}
+                  {Math.min(page * pageSize, uniqueCashRegisters.length)} de{" "}
+                  {uniqueCashRegisters.length} caixas
+                </div>
+              )}
+            </>
+          )}
+
+          {/* MODAL DE FECHAMENTO */}
+          {closingReceipt && (
+            <CashClosingReceiptPreview
+              receipt={closingReceipt}
+              onClose={() => setClosingReceipt(null)}
+            />
+          )}
+
+          {/* MODAL DE VENDAS */}
+          <CashRegisterSalesModal
+            open={!!selectedCashForSales}
+            onClose={() => {
+              setSelectedCashForSales(null);
+              setSelectedCashInfo(null);
+            }}
+            sales={sales}
+            loading={loadingSales}
+            primaryColor={primaryColor}
+            secondaryColor={secondaryColor}
+            cashRegisterInfo={selectedCashInfo}
+            establishmentLogo={establishment.logoUrl}
+            establishmentName={establishment.tradeName}
           />
-        )}
-
-        {/* MODAL DE VENDAS */}
-        <CashRegisterSalesModal
-          open={!!selectedCashForSales}
-          onClose={() => {
-            setSelectedCashForSales(null);
-            setSelectedCashInfo(null);
-          }}
-          sales={sales}
-          loading={loadingSales}
-          primaryColor={primaryColor}
-          secondaryColor={secondaryColor}
-          cashRegisterInfo={selectedCashInfo}
-          establishmentLogo={establishment.logoUrl}
-          establishmentName={establishment.tradeName}
-        />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

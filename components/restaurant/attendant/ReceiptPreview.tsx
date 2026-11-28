@@ -70,45 +70,43 @@ export function ReceiptPreview({ receipt, onPrint, onClose }: Props) {
             </div>
 
                   {/* ITENS */}
-                  {receipt.items.map((item, i) => (
-                    <div key={i} className="mb-0.5">
-                      <div>{item.productName}</div>
+                      {receipt.items.map((item, i) => (
+                        <div key={i} className="mb-0.5">
+                          <div>{item.productName}</div>
 
-                      <div className="flex justify-between items-center">
-                        <span>
-                          {item.quantity} x {item.unitPrice}
-                        </span>
+                          <div>
+                            {item.quantity} x {item.unitPrice} ={" "}
+                            <span className="font-extrabold">{item.subtotal} MT</span>
+                          </div>
+                        </div>
+                      ))}
 
-                        <span>
-                          {item.subtotal} MT
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+               <hr className="my-1" />
 
-                  <hr className="my-1" />
+              {/* TOTAIS — valores junto das labels, destacados */}
+              <div className="mb-0.5">
+                Subtotal: <span className="font-extrabold">{receipt.subtotal} MT</span>
+              </div>
 
-                  {/* TOTAIS */}
-                  <div className="flex justify-between items-center">
-                    <span>Subtotal:</span>
-                    <span>{receipt.subtotal} MT</span>
-                  </div>
+              <div className="mb-0.5">
+                Desconto: <span className="font-extrabold">{receipt.discount} MT</span>
+              </div>
 
-                  <div className="flex justify-between items-center">
-                    <span>Desconto:</span>
-                    <span>{receipt.discount} MT</span>
-                  </div>
+              <div className="text-base mb-1">
+                TOTAL: <span className="font-extrabold">{receipt.total} MT</span>
+              </div>
 
-                  <div className="flex justify-between items-center text-base">
-                    <span>TOTAL:</span>
-                    <span>{receipt.total} MT</span>
-                  </div>
-                y
+              <hr className="my-1" />
 
-            <div>Metodos: {receipt.paymentMethod}</div>
-            <div>{new Date(receipt.date).toLocaleString()}</div>
+              {/* PAGAMENTO / DATA */}
+              <div className="mb-0.5">
+                Metodos: <span className="font-extrabold">{receipt.paymentMethod}</span>
+              </div>
+              <div className="mb-0.5">
+                <span className="font-extrabold">{new Date(receipt.date).toLocaleString()}</span>
+              </div>
 
-            <hr className="my-1" />
+              <hr className="my-1" />
 
             {/* QR + MENSAGEM */}
             <div className="flex flex-col items-center mt-1">

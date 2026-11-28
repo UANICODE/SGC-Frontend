@@ -16,6 +16,7 @@ import {
   CurrencyDollarIcon,
   ArrowTrendingUpIcon,
 } from "@heroicons/react/24/outline";
+import { generateCashRegisterSalesPDF } from "@/utils/cashRegisterSalesReportGenerator";
 
 interface Props {
   open: boolean;
@@ -121,11 +122,32 @@ export function CashRegisterSalesModal({
       ? null
       : salesWithProfit.reduce((sum, s) => sum + (s.profit ?? 0), 0);
 
-  const exportToPDF = () => {
-    // ... (mantém a implementação atual do PDF; se quiseres incluir o lucro
-    //     no PDF, adiciona um 4º card em doc.rect. Não incluído aqui para
-    //     não inflacionar a resposta.)
-  };
+const exportToPDF = () => {
+  if (filteredSales.length === 0) return;
+
+  try {
+    const dataUri = generateCashRegisterSalesPDF(filteredSales, {
+      establishmentName: establishmentName || "Sistema",
+      establishmentAddress,
+      establishmentPhone,
+      primaryColor,
+      secondaryColor,
+      cashRegisterInfo,
+      attendantName: currentAttendantName,
+      logoBase64: logoImage || undefined,
+    });
+
+    // Download do PDF (apenas download, sem abrir nova aba)
+    const link = document.createElement("a");
+    link.href = dataUri;
+    link.download = `Vendas_Caixa_${new Date().toISOString().slice(0, 10)}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (err) {
+    console.error("Erro ao gerar PDF:", err);
+  }
+};
 
   function hexToRgb(hex: string) {
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -159,12 +181,28 @@ export function CashRegisterSalesModal({
                 <h2 className="text-xl font-bold text-white">Vendas do Caixa</h2>
               </div>
             </div>
+            <div className="flex items-center gap-2">
+            <button
+              onClick={exportToPDF}
+              disabled={filteredSales.length === 0}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-all ${
+                filteredSales.length === 0
+                  ? "bg-white/10 text-white/50 cursor-not-allowed"
+                  : "bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm"
+              }`}
+              title="Baixar PDF"
+            >
+              <DocumentArrowDownIcon className="w-5 h-5" />
+              <span className="hidden sm:inline">Exportar PDF</span>
+            </button>
+
             <button
               onClick={onClose}
               className="p-2 hover:bg-white/20 rounded-xl transition-colors"
             >
               <XMarkIcon className="w-6 h-6 text-white" />
             </button>
+          </div>
           </div>
         </div>
 

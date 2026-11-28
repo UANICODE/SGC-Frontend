@@ -35,30 +35,7 @@ export default function CashRegistersPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
-  // 🆕 Polling 15s enquanto a página está visível
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        refresh();
-        if (selectedCash) {
-          fetch(establishmentId, selectedCash);
-        }
-      }
-    }, 15000);
-    return () => clearInterval(interval);
-  }, [refresh, fetch, establishmentId, selectedCash]);
-
-  // 🆕 Refresh ao voltar ao browser
-  useEffect(() => {
-    const handleFocus = () => {
-      refresh();
-      if (selectedCash) {
-        fetch(establishmentId, selectedCash);
-      }
-    };
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
-  }, [refresh, fetch, establishmentId, selectedCash]);
+ 
 
   const openRegisters = useMemo(
     () => data.filter((c) => c.status === "ABERTO"),
@@ -380,11 +357,7 @@ export default function CashRegistersPage() {
         cashRegisterInfo={selectedCashInfo}
       />
 
-      <CashRegisterExpensesModal
-        open={!!selectedCashForExpenses}
-        cashRegisterId={selectedCashForExpenses || ""}
-        onClose={() => setSelectedCashForExpenses(null)}
-      />
+    
     </div>
   );
 }

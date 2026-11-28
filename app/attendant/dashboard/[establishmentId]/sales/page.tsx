@@ -449,196 +449,199 @@ export default function SalesPage() {
       </div>
 
       {/* ================= CARRINHO ================= */}
-      <div className="w-full lg:w-96 flex flex-col max-h-[45vh] lg:max-h-full">
-        <div className="bg-white p-4 md:p-6 rounded-2xl shadow flex flex-col h-full">
-          <h2 className="text-lg md:text-xl font-bold mb-3 flex items-center gap-2">
-            <ShoppingCart size={18} />
-            Venda Atual
-            {sale?.items && sale.items.length > 0 && (
-              <span className="text-xs bg-gray-100 px-2 py-0.5 rounded-full">
-                {sale.items.length} itens
-              </span>
-            )}
-          </h2>
+<div className="w-full lg:w-96 flex flex-col min-h-[60vh] lg:min-h-0 lg:max-h-full">
+  <div className="bg-white p-4 md:p-6 rounded-2xl shadow flex flex-col h-full min-h-0">
+    <h2 className="text-lg md:text-xl font-bold mb-3 flex items-center gap-2 shrink-0">
+      <ShoppingCart size={18} />
+      Venda Atual
+      {sale?.items && sale.items.length > 0 && (
+        <span className="text-xs bg-gray-100 px-2 py-0.5 rounded-full">
+          {sale.items.length} itens
+        </span>
+      )}
+    </h2>
 
-          <div className="flex-1 overflow-y-auto min-h-0 space-y-3">
-            {sale?.items.length === 0 ? (
-              <p className="text-center text-gray-400 py-8">Nenhum item adicionado</p>
-            ) : (
-              sale?.items.map((item, index) => {
-                const product = allProducts.find(p => p.id === item.productId);
-                const isWeightBased = product?.isWeightBased || item.isWeightBased;
-                const isFixedPortion = product?.isFixedPortion || false;
-                const localValue = localQuantities[item.itemId] ?? item.quantity.toString();
-                
-                return (
-                  <div key={`cart-${item.itemId}-${index}`} className="border-b pb-3">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <span className="font-medium text-sm">{item.productName}</span>
-                        {isWeightBased ? (
-                          <p className="text-xs text-gray-500">
-                            {item.quantity}g × {product?.pricePerGram?.toFixed(2)} MZN/g
-                          </p>
-                        ) : isFixedPortion ? (
-                          <p className="text-xs text-gray-500">
-                            Porção fixa: {item.quantity} × MZN {(item.unitPrice / item.quantity).toFixed(2)}
-                          </p>
-                        ) : (
-                          <p className="text-xs text-gray-500">
-                            {item.quantity} × MZN {item.unitPrice.toFixed(2)}
-                          </p>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <span className="font-semibold">MZN {item.subtotal.toFixed(2)}</span>
-                      </div>
-                    </div>
+    {/* 🔥 Lista de itens — altura mínima garantida em mobile */}
+    <div className="flex-1 overflow-y-auto min-h-[200px] lg:min-h-0 space-y-3 -mx-1 px-1">
+      {sale?.items.length === 0 ? (
+        <p className="text-center text-gray-400 py-8">Nenhum item adicionado</p>
+      ) : (
+        sale?.items.map((item, index) => {
+          const product = allProducts.find(p => p.id === item.productId);
+          const isWeightBased = product?.isWeightBased || item.isWeightBased;
+          const isFixedPortion = product?.isFixedPortion || false;
+          const localValue = localQuantities[item.itemId] ?? item.quantity.toString();
+          
+          return (
+            <div key={`cart-${item.itemId}-${index}`} className="border-b pb-3">
+              <div className="flex justify-between items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <span className="font-medium text-sm break-words">{item.productName}</span>
+                  {isWeightBased ? (
+                    <p className="text-xs text-gray-500">
+                      {item.quantity}g × {product?.pricePerGram?.toFixed(2)} MZN/g
+                    </p>
+                  ) : isFixedPortion ? (
+                    <p className="text-xs text-gray-500">
+                      Porção fixa: {item.quantity} × MZN {(item.unitPrice / item.quantity).toFixed(2)}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-500">
+                      {item.quantity} × MZN {item.unitPrice.toFixed(2)}
+                    </p>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="font-semibold text-sm">MZN {item.subtotal.toFixed(2)}</span>
+                </div>
+              </div>
 
-                    <div className="flex items-center gap-2 mt-2">
-                      {isWeightBased && (
-                        <div className="flex items-center gap-2 flex-1">
-                          <span className="text-sm font-medium text-purple-600">{item.quantity}g</span>
-                          <button
-                            onClick={() => handleEditItem(item)}
-                            disabled={processingItemIds.includes(item.itemId)}
-                            className="text-blue-500 text-sm flex items-center gap-1 hover:text-blue-700 disabled:opacity-50"
-                          >
-                            <PencilIcon className="w-4 h-4" />
-                            Editar peso
-                          </button>
-                        </div>
-                      )}
-
-                      {!isWeightBased && !isFixedPortion && (
-                        <div className="flex items-center gap-2 flex-1">
-                          <button
-                            onClick={() => handleQuantity(item.itemId, item.quantity - 1)}
-                            disabled={processingItemIds.includes(item.itemId) || item.quantity <= 1}
-                            className="w-8 h-8 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
-                          >
-                            <Minus size={14} />
-                          </button>
-
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={localValue}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value === "" || /^\d+$/.test(value)) {
-                                updateLocalQuantity(item.itemId, value);
-                              }
-                            }}
-                            onBlur={(e) => handleInputBlur(item.itemId, item.quantity, e.target.value)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                            className="w-16 text-center border rounded py-1 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
-                            disabled={processingItemIds.includes(item.itemId)}
-                            placeholder="0"
-                          />
-
-                          <button
-                            onClick={() => handleQuantity(item.itemId, item.quantity + 1)}
-                            disabled={processingItemIds.includes(item.itemId)}
-                            className="w-8 h-8 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
-                      )}
-
-                      {isFixedPortion && !isWeightBased && (
-                        <div className="flex items-center gap-2 flex-1">
-                          <button
-                            onClick={() => handleQuantity(item.itemId, item.quantity - 1)}
-                            disabled={processingItemIds.includes(item.itemId) || item.quantity <= 1}
-                            className="w-8 h-8 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
-                          >
-                            <Minus size={14} />
-                          </button>
-                          <span className="w-16 text-center text-sm font-medium">{item.quantity}</span>
-                          <button
-                            onClick={() => handleQuantity(item.itemId, item.quantity + 1)}
-                            disabled={processingItemIds.includes(item.itemId)}
-                            className="w-8 h-8 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
-                      )}
-
-                      <button
-                        onClick={() => handleRemove(item.itemId)}
-                        disabled={processingItemIds.includes(item.itemId)}
-                        className="ml-auto text-red-500 text-sm hover:text-red-700 disabled:opacity-50 transition"
-                      >
-                        {processingItemIds.includes(item.itemId) ? "salvando..." : "Remover"}
-                      </button>
-                    </div>
+              {/* 🔥 Controles — reorganizados para mobile (wrap) */}
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {isWeightBased && (
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <span className="text-sm font-medium text-purple-600">{item.quantity}g</span>
+                    <button
+                      onClick={() => handleEditItem(item)}
+                      disabled={processingItemIds.includes(item.itemId)}
+                      className="text-blue-500 text-sm flex items-center gap-1 hover:text-blue-700 disabled:opacity-50"
+                    >
+                      <PencilIcon className="w-4 h-4" />
+                      Editar peso
+                    </button>
                   </div>
-                );
-              })
-            )}
-          </div>
+                )}
 
-          <div className="border-t pt-3 mt-3 space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span>Subtotal:</span>
-              <span>MZN {sale?.subtotal?.toFixed(2) || "0.00"}</span>
+                {!isWeightBased && !isFixedPortion && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleQuantity(item.itemId, item.quantity - 1)}
+                      disabled={processingItemIds.includes(item.itemId) || item.quantity <= 1}
+                      className="w-9 h-9 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      <Minus size={14} />
+                    </button>
+
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={localValue}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "" || /^\d+$/.test(value)) {
+                          updateLocalQuantity(item.itemId, value);
+                        }
+                      }}
+                      onBlur={(e) => handleInputBlur(item.itemId, item.quantity, e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                      className="w-16 text-center border rounded py-1.5 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+                      disabled={processingItemIds.includes(item.itemId)}
+                      placeholder="0"
+                    />
+
+                    <button
+                      onClick={() => handleQuantity(item.itemId, item.quantity + 1)}
+                      disabled={processingItemIds.includes(item.itemId)}
+                      className="w-9 h-9 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                )}
+
+                {isFixedPortion && !isWeightBased && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleQuantity(item.itemId, item.quantity - 1)}
+                      disabled={processingItemIds.includes(item.itemId) || item.quantity <= 1}
+                      className="w-9 h-9 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="w-16 text-center text-sm font-medium">{item.quantity}</span>
+                    <button
+                      onClick={() => handleQuantity(item.itemId, item.quantity + 1)}
+                      disabled={processingItemIds.includes(item.itemId)}
+                      className="w-9 h-9 border rounded flex items-center justify-center hover:bg-gray-100 disabled:opacity-50"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  onClick={() => handleRemove(item.itemId)}
+                  disabled={processingItemIds.includes(item.itemId)}
+                  className="ml-auto text-red-500 text-sm hover:text-red-700 disabled:opacity-50 transition px-1 py-1"
+                >
+                  {processingItemIds.includes(item.itemId) ? "salvando..." : "Remover"}
+                </button>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span>Desconto:</span>
-              <span>MZN {sale?.discount?.toFixed(2) || "0.00"}</span>
-            </div>
-            <div className="flex justify-between font-bold text-lg pt-2">
-              <span>Total:</span>
-              <span className="text-primary">MZN {sale?.total?.toFixed(2) || "0.00"}</span>
-            </div>
+          );
+        })
+      )}
+    </div>
 
-            <button
-              onClick={handlePrintReceipt}
-              disabled={sale?.items.length === 0 || printingReceipt}
-              className={`w-full py-2 rounded-lg flex items-center justify-center gap-2 transition ${
-                sale?.items.length === 0 || printingReceipt
-                  ? "bg-gray-300 cursor-not-allowed"
-                  : "bg-blue-500 hover:bg-blue-600 text-white"
-              }`}
-            >
-              {printingReceipt ? "Gerando..." : <><PrinterIcon className="w-5 h-5" /> Imprimir Recibo</>}
-            </button>
-            <button
-              onClick={handlePrintKitchenReceipt}
-              disabled={sale?.items.length === 0 || printingKitchen}
-              className={`w-full py-2 rounded-lg flex items-center justify-center gap-2 transition ${
-                sale?.items.length === 0 || printingKitchen
-                  ? "bg-gray-300 cursor-not-allowed"
-                  : "bg-orange-500 hover:bg-orange-600 text-white"
-              }`}
-            >
-              {printingKitchen ? "Gerando..." : <><PrinterIcon className="w-5 h-5" /> 🍳 Cozinha</>}
-            </button>
-
-            <button
-              onClick={handleArchiveAndRedirect}
-              className="w-full bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600 transition"
-            >
-              Arquivar
-            </button>
-
-            <button
-              disabled={sale?.items.length === 0 || finalizing}
-              onClick={() => setShowPayment(true)}
-              className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 transition ${
-                sale?.items.length === 0 || finalizing
-                  ? "bg-gray-300 cursor-not-allowed"
-                  : "bg-green-500 hover:bg-green-600 text-white"
-              }`}
-            >
-              {finalizing ? "Finalizando..." : <><CheckCircleIcon className="w-5 h-5" /> Finalizar Venda</>}
-            </button>
-          </div>
-        </div>
+    {/* 🔥 Totais e botões — sempre visíveis (shrink-0) */}
+    <div className="border-t pt-3 mt-3 space-y-2 text-sm shrink-0">
+      <div className="flex justify-between">
+        <span>Subtotal:</span>
+        <span>MZN {sale?.subtotal?.toFixed(2) || "0.00"}</span>
       </div>
+      <div className="flex justify-between">
+        <span>Desconto:</span>
+        <span>MZN {sale?.discount?.toFixed(2) || "0.00"}</span>
+      </div>
+      <div className="flex justify-between font-bold text-lg pt-2">
+        <span>Total:</span>
+        <span className="text-primary">MZN {sale?.total?.toFixed(2) || "0.00"}</span>
+      </div>
+
+      <button
+        onClick={handlePrintReceipt}
+        disabled={sale?.items.length === 0 || printingReceipt}
+        className={`w-full py-2 rounded-lg flex items-center justify-center gap-2 transition ${
+          sale?.items.length === 0 || printingReceipt
+            ? "bg-gray-300 cursor-not-allowed"
+            : "bg-blue-500 hover:bg-blue-600 text-white"
+        }`}
+      >
+        {printingReceipt ? "Gerando..." : <><PrinterIcon className="w-5 h-5" /> Imprimir Recibo</>}
+      </button>
+      <button
+        onClick={handlePrintKitchenReceipt}
+        disabled={sale?.items.length === 0 || printingKitchen}
+        className={`w-full py-2 rounded-lg flex items-center justify-center gap-2 transition ${
+          sale?.items.length === 0 || printingKitchen
+            ? "bg-gray-300 cursor-not-allowed"
+            : "bg-orange-500 hover:bg-orange-600 text-white"
+        }`}
+      >
+        {printingKitchen ? "Gerando..." : <><PrinterIcon className="w-5 h-5" /> 🍳 Cozinha</>}
+      </button>
+
+      <button
+        onClick={handleArchiveAndRedirect}
+        className="w-full bg-yellow-500 text-white py-2 rounded-lg hover:bg-yellow-600 transition"
+      >
+        Arquivar
+      </button>
+
+      <button
+        disabled={sale?.items.length === 0 || finalizing}
+        onClick={() => setShowPayment(true)}
+        className={`w-full py-3 rounded-lg flex items-center justify-center gap-2 transition ${
+          sale?.items.length === 0 || finalizing
+            ? "bg-gray-300 cursor-not-allowed"
+            : "bg-green-500 hover:bg-green-600 text-white"
+        }`}
+      >
+        {finalizing ? "Finalizando..." : <><CheckCircleIcon className="w-5 h-5" /> Finalizar Venda</>}
+      </button>
+    </div>
+  </div>
+</div>
 
       <PaymentModal
         open={showPayment}

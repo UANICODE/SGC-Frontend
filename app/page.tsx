@@ -17,7 +17,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-import Logo from "@/public/image/logo.png";
+import Logo from "@/public/image/favicon.jpeg";
 
 export default function HomePage() {
   const mainRef = useRef<HTMLElement>(null);
@@ -462,24 +462,12 @@ export default function HomePage() {
               href="/"
               className="group flex items-center gap-3"
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.09] bg-white/[0.035] shadow-[0_10px_30px_rgba(0,0,0,0.18)] transition-all duration-300 group-hover:border-white/[0.15] group-hover:bg-white/[0.055]">
-                <Image
-                  src={Logo}
-                  alt="SGC"
-                  width={100}
-                  height={42}
-                  className="h-auto max-h-7 w-auto object-contain opacity-90"
-                />
-              </div>
-
+              
               <div>
                 <p className="text-sm font-medium tracking-[0.2em] text-white/80">
                   SGC
                 </p>
 
-                <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
-                  Gestão Comercial
-                </p>
               </div>
             </Link>
 
@@ -617,7 +605,7 @@ export default function HomePage() {
                           </p>
 
                           <p className="mt-0.5 text-xs text-white/45">
-                            Todos os serviços funcionando normalmente
+                            Online
                           </p>
                         </div>
 
@@ -669,7 +657,7 @@ export default function HomePage() {
 
                   <span className="text-white/10">•</span>
 
-                  <span>v2.5.2</span>
+                  <span>v3.0.1</span>
                 </div>
               </section>
             </div>
