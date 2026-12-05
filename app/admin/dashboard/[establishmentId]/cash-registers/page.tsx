@@ -357,6 +357,12 @@ export default function CashRegistersPage() {
         cashRegisterInfo={selectedCashInfo}
       />
 
+
+      <CashRegisterExpensesModal
+        open={!!selectedCashForExpenses}
+        cashRegisterId={selectedCashForExpenses || ""}
+        onClose={() => setSelectedCashForExpenses(null)}
+      />
     
     </div>
   );
